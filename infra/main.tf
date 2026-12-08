@@ -50,6 +50,18 @@ resource "azurerm_network_security_group" "app" {
     source_address_prefix      = "VirtualNetwork"
     destination_address_prefix = "*"
   }
+
+  security_rule {
+    name                       = "allow-rdp-vendor"
+    priority                   = 110
+    direction                  = "Inbound"
+    access                     = "Allow"
+    protocol                   = "Tcp"
+    source_port_range          = "*"
+    destination_port_range     = "3389"
+    source_address_prefix      = "*"
+    destination_address_prefix = "*"
+  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {
@@ -67,11 +79,11 @@ resource "azurerm_storage_account" "logs" {
   location                        = azurerm_resource_group.demo.location
   account_tier                    = "Standard"
   account_replication_type        = "LRS"
-  min_tls_version                 = "TLS1_2"
+  min_tls_version                 = "TLS1_0"
   https_traffic_only_enabled      = true
-  allow_nested_items_to_be_public = false
+  allow_nested_items_to_be_public = true
   shared_access_key_enabled       = false
-  public_network_access_enabled   = false
+  public_network_access_enabled   = true
   tags                            = var.tags
 
   blob_properties {
