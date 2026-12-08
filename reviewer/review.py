@@ -240,8 +240,34 @@ def _http(method: str, url: str, token: str, body: dict | None = None, timeout=6
     req.add_header("Content-Type", "application/json")
     req.add_header("User-Agent", "ai-terraform-pr-reviewer")
     with urllib.request.urlopen(req, timeout=timeout) as r:
-        raw = r.read().decode()
-        return json.loads(raw) if raw else None
+        raw = r.read().decode("utf-8", errors="replace")
+        status = getattr(r, "status", "?")
+        ctype = r.headers.get("Content-Type", "")
+    if not raw.strip():
+        return None
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        pass
+    # Some endpoints answer with server-sent events even without stream=true.
+    if "data:" in raw:
+        chunks = [l[5:].strip() for l in raw.splitlines() if l.startswith("data:")]
+        chunks = [c for c in chunks if c and c != "[DONE]"]
+        if chunks:
+            try:
+                parsed = [json.loads(c) for c in chunks]
+                if len(parsed) == 1:
+                    return parsed[0]
+                text = "".join(
+                    ((p.get("choices") or [{}])[0].get("delta") or {}).get("content") or "" for p in parsed
+                )
+                return {"choices": [{"message": {"content": text}}]}
+            except json.JSONDecodeError:
+                pass
+    print(f"::group::Non-JSON response from {method} {url} (HTTP {status}, {ctype})", file=sys.stderr)
+    print(raw[:1500], file=sys.stderr)
+    print("::endgroup::", file=sys.stderr)
+    raise RuntimeError(f"non-JSON response (HTTP {status}, {ctype or 'no content-type'})")
 
 
 def _loads_lenient(text: str) -> dict:
@@ -447,9 +473,11 @@ def main(argv=None) -> int:
             try:
                 ai = ask_model(args.model, token, build_user_prompt(diff, res))
             except urllib.error.HTTPError as e:
+                detail = e.read().decode("utf-8", errors="replace")[:300] if e.fp else ""
                 err = f"model call failed (HTTP {e.code})"
+                print(f"::group::Model HTTP error body\n{detail}\n::endgroup::", file=sys.stderr)
             except Exception as e:  # noqa: BLE001 - never block the PR on the AI step
-                err = f"model call failed ({type(e).__name__})"
+                err = f"model call failed ({type(e).__name__}: {str(e)[:200]})"
     if err:
         print(f"::warning::{err}", file=sys.stderr)
 
