@@ -244,33 +244,63 @@ def _http(method: str, url: str, token: str, body: dict | None = None, timeout=6
         return json.loads(raw) if raw else None
 
 
+def _loads_lenient(text: str) -> dict:
+    """json.loads that tolerates raw newlines/tabs inside strings (strict=False)."""
+    return json.loads(text, strict=False)
+
+
 def parse_model_json(text: str) -> dict:
-    """Models sometimes wrap JSON in fences or add chatter; pull the object out."""
+    """Models sometimes wrap JSON in fences, add chatter, or put raw newlines
+    in strings (multi-line HCL). Try progressively looser ways to read it."""
     text = text.strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
-    start, end = text.find("{"), text.rfind("}")
-    if start == -1 or end == -1:
-        raise ValueError("no JSON object in model reply")
-    data = json.loads(text[start : end + 1])
+    data = None
+    try:
+        data = _loads_lenient(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start == -1 or end == -1:
+            raise ValueError("no JSON object in model reply")
+        data = _loads_lenient(text[start : end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("model reply is not a JSON object")
     if data.get("risk_level") not in RISK_ORDER:
         data["risk_level"] = "medium"
-    data.setdefault("findings", [])
+    if not isinstance(data.get("findings"), list):
+        data["findings"] = []
     data.setdefault("summary", "")
     return data
 
 
-def ask_model(model: str, token: str, user_prompt: str) -> dict:
-    body = {
-        "model": model,
-        "temperature": 0.2,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_prompt},
-        ],
-    }
-    resp = _http("POST", MODELS_ENDPOINT, token, body, timeout=120)
-    content = resp["choices"][0]["message"]["content"]
-    return parse_model_json(content)
+def ask_model(model: str, token: str, user_prompt: str, attempts: int = 2) -> dict:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": user_prompt},
+    ]
+    last_err: Exception | None = None
+    for attempt in range(1, attempts + 1):
+        body = {
+            "model": model,
+            "temperature": 0.2,
+            "response_format": {"type": "json_object"},
+            "messages": messages,
+        }
+        resp = _http("POST", MODELS_ENDPOINT, token, body, timeout=120)
+        content = resp["choices"][0]["message"]["content"] or ""
+        try:
+            return parse_model_json(content)
+        except (ValueError, json.JSONDecodeError) as e:
+            last_err = e
+            print(f"::warning::Model reply was not valid JSON (attempt {attempt}): {e}", file=sys.stderr)
+            print("::group::Raw model reply", file=sys.stderr)
+            print(content[:4000], file=sys.stderr)
+            print("::endgroup::", file=sys.stderr)
+            messages = messages + [
+                {"role": "assistant", "content": content},
+                {"role": "user", "content": "That was not valid JSON. Reply again with only the JSON object. "
+                 "Escape newlines inside strings as \\n."},
+            ]
+    raise ValueError(f"invalid JSON from model after {attempts} attempts: {last_err}")
 
 
 # --------------------------------------------------------------------------- #

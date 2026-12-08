@@ -209,3 +209,26 @@ def test_ask_model_request_shape(monkeypatch):
     assert captured["auth"] == "Bearer tok"
     assert captured["body"]["model"] == "openai/gpt-4o-mini"
     assert captured["body"]["messages"][0]["role"] == "system"
+
+
+def test_parse_model_json_raw_newlines_in_strings():
+    raw = '{"risk_level": "high", "summary": "s", "findings": [{"title": "t", "fix": "resource \\"x\\" {\n  a = 1\n}"}]}'
+    d = review.parse_model_json(raw)
+    assert d["risk_level"] == "high"
+    assert "a = 1" in d["findings"][0]["fix"]
+
+
+def test_ask_model_retries_on_bad_json(monkeypatch):
+    replies = iter(["not json at all", json.dumps(FAKE_AI)])
+    sent = []
+
+    def fake_http(method, url, token, body=None, timeout=60):
+        sent.append(body)
+        return {"choices": [{"message": {"content": next(replies)}}]}
+
+    monkeypatch.setattr(review, "_http", fake_http)
+    out = review.ask_model("m", "t", "p")
+    assert out["risk_level"] == "critical"
+    assert len(sent) == 2
+    assert sent[1]["messages"][-1]["role"] == "user"
+    assert sent[0]["response_format"] == {"type": "json_object"}
