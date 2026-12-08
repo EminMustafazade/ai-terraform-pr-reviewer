@@ -135,6 +135,17 @@ def test_render_comment_without_ai_falls_back():
 
 
 # ---------------- main flow ----------------
+AZ = review.AIConfig("azure", "https://my-aoai.openai.azure.com/", "k", "gpt-5-mini")
+
+
+@pytest.fixture(autouse=True)
+def ai_env(monkeypatch):
+    monkeypatch.setenv("AI_API_KEY", "k")
+    monkeypatch.setenv("AI_ENDPOINT", "https://my-aoai.openai.azure.com/")
+    monkeypatch.delenv("AI_PROVIDER", raising=False)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+
+
 def test_main_dry_run_with_mocked_model(capsys, monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "t")
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
@@ -145,7 +156,7 @@ def test_main_dry_run_with_mocked_model(capsys, monkeypatch):
             "--validate-json", a.validate_json, "--fmt-output", a.fmt_output, "--dry-run",
         ])
     assert rc == 0
-    prompt = m.call_args.args[2]
+    prompt = m.call_args.args[1]
     assert "allow-rdp-vendor" in prompt  # diff made it into the prompt
     assert "CKV_AZURE_9" in prompt
     assert "Risk level: CRITICAL" in capsys.readouterr().out
@@ -169,7 +180,7 @@ def test_main_model_error_never_blocks(monkeypatch, capsys):
 def test_upsert_updates_existing_comment(monkeypatch):
     calls = []
 
-    def fake_http(method, url, token, body=None, timeout=60):
+    def fake_http(method, url, token, body=None, timeout=60, headers=None):
         calls.append((method, url))
         if method == "GET":
             return [{"id": 1, "body": "other"}, {"id": 42, "body": review.COMMENT_MARKER + " old"}]
@@ -181,7 +192,7 @@ def test_upsert_updates_existing_comment(monkeypatch):
 
 
 def test_upsert_creates_when_missing(monkeypatch):
-    monkeypatch.setattr(review, "_http", lambda m, u, t, b=None, timeout=60: [] if m == "GET" else {})
+    monkeypatch.setattr(review, "_http", lambda m, u, t, b=None, timeout=60, headers=None: [] if m == "GET" else {})
     assert review.upsert_comment("o/r", 7, "t", "new") == "created"
 
 
@@ -201,16 +212,18 @@ def test_ask_model_request_shape(monkeypatch):
     def fake_urlopen(req, timeout):
         captured["url"] = req.full_url
         captured["auth"] = req.get_header("Authorization")
+        captured["apikey"] = req.get_header("Api-key")
         captured["body"] = json.loads(req.data)
         reply = {"choices": [{"message": {"content": json.dumps(FAKE_AI)}}]}
         return Resp(json.dumps(reply).encode())
 
     monkeypatch.setattr(review.urllib.request, "urlopen", fake_urlopen)
-    out = review.ask_model("openai/gpt-4o-mini", "tok", "prompt")
+    out = review.ask_model(AZ, "prompt")
     assert out["risk_level"] == "critical"
-    assert captured["url"] == review.MODELS_ENDPOINT
-    assert captured["auth"] == "Bearer tok"
-    assert captured["body"]["model"] == "openai/gpt-4o-mini"
+    assert captured["url"] == "https://my-aoai.openai.azure.com/openai/v1/chat/completions"
+    assert captured["apikey"] == "k"
+    assert captured["auth"] is None
+    assert captured["body"]["model"] == "gpt-5-mini"
     assert captured["body"]["messages"][0]["role"] == "system"
 
 
@@ -225,12 +238,12 @@ def test_ask_model_retries_on_bad_json(monkeypatch):
     replies = iter(["not json at all", json.dumps(FAKE_AI)])
     sent = []
 
-    def fake_http(method, url, token, body=None, timeout=60):
+    def fake_http(method, url, token, body=None, timeout=60, headers=None):
         sent.append(body)
         return {"choices": [{"message": {"content": next(replies)}}]}
 
     monkeypatch.setattr(review, "_http", fake_http)
-    out = review.ask_model("m", "t", "p")
+    out = review.ask_model(AZ, "p")
     assert out["risk_level"] == "critical"
     assert len(sent) == 2
     assert sent[1]["messages"][-1]["role"] == "user"
@@ -254,7 +267,7 @@ def test_http_handles_sse_stream(monkeypatch):
         "data: [DONE]\n"
     )
     monkeypatch.setattr(review.urllib.request, "urlopen", lambda req, timeout: Resp(sse.encode()))
-    assert review.ask_model("m", "t", "p")["risk_level"] == "high"
+    assert review.ask_model(AZ, "p")["risk_level"] == "high"
 
 
 def test_http_non_json_raises_clear_error(monkeypatch):
@@ -271,3 +284,24 @@ def test_http_non_json_raises_clear_error(monkeypatch):
     monkeypatch.setattr(review.urllib.request, "urlopen", lambda req, timeout: Resp(b"<html>nope</html>"))
     with pytest.raises(RuntimeError, match="non-JSON response"):
         review._http("GET", "https://x", "t")
+
+
+def test_openai_compatible_target():
+    url, h = review.AIConfig("openai", "", "sk", "gpt-5-mini").request_target()
+    assert url == "https://api.openai.com/v1/chat/completions" and h == {"Authorization": "Bearer sk"}
+    url, _ = review.AIConfig("openai", "https://example.com/v1/", "sk").request_target()
+    assert url == "https://example.com/v1/chat/completions"
+
+
+def test_azure_full_url_is_used_as_is():
+    full = "https://x.openai.azure.com/openai/deployments/d/chat/completions?api-version=2024-10-21"
+    url, h = review.AIConfig("azure", full, "k").request_target()
+    assert url == full and h == {"api-key": "k"}
+
+
+def test_not_configured_skips_ai_and_never_fails(monkeypatch, capsys):
+    monkeypatch.delenv("AI_API_KEY")
+    with mock.patch.object(review, "ask_model") as m:
+        assert review.main(["--dry-run", "--fail-on", "low"]) == 0
+    m.assert_not_called()
+    assert "AI not configured (AI_API_KEY is not set)" in capsys.readouterr().out

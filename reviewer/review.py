@@ -2,8 +2,8 @@
 """AI Terraform PR reviewer.
 
 Collects the output of terraform fmt/validate, tflint, checkov and (optionally)
-terraform plan, sends it with the PR diff to an LLM through GitHub Models, and
-posts a single plain-English review comment on the pull request.
+terraform plan, sends it with the PR diff to an LLM (Azure OpenAI or any
+OpenAI-compatible API), and posts a single plain-English review comment on the pull request.
 
 Only the Python standard library is used, so it runs on any GitHub runner
 without a pip install.
@@ -21,7 +21,33 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 COMMENT_MARKER = "<!-- ai-terraform-pr-reviewer -->"
-MODELS_ENDPOINT = "https://models.github.ai/inference/chat/completions"
+OPENAI_DEFAULT_BASE = "https://api.openai.com/v1"
+DEFAULT_MODEL = "gpt-5-mini"
+
+
+@dataclass
+class AIConfig:
+    provider: str = "azure"  # "azure" (Azure OpenAI / AI Foundry) or "openai" (any OpenAI-compatible API)
+    endpoint: str = ""
+    api_key: str = ""
+    model: str = DEFAULT_MODEL
+
+    def missing(self) -> str:
+        if not self.api_key:
+            return "AI_API_KEY is not set"
+        if self.provider == "azure" and not self.endpoint:
+            return "AI_ENDPOINT is not set (needed for Azure OpenAI)"
+        return ""
+
+    def request_target(self) -> tuple[str, dict]:
+        """Return the chat-completions URL and auth headers for this provider."""
+        if self.provider == "azure":
+            base = self.endpoint.rstrip("/")
+            url = base if "/chat/completions" in base else f"{base}/openai/v1/chat/completions"
+            return url, {"api-key": self.api_key}
+        base = (self.endpoint or OPENAI_DEFAULT_BASE).rstrip("/")
+        url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
+        return url, {"Authorization": f"Bearer {self.api_key}"}
 RISK_ORDER = ["none", "low", "medium", "high", "critical"]
 MAX_DIFF_CHARS = 12000
 MAX_FINDINGS_IN_PROMPT = 40
@@ -232,13 +258,19 @@ def build_user_prompt(diff: str, res: ScanResults) -> str:
     )
 
 
-def _http(method: str, url: str, token: str, body: dict | None = None, timeout=60):
+def _http(method: str, url: str, token: str | None, body: dict | None = None, timeout=60,
+          headers: dict | None = None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("Authorization", f"Bearer {token}")
-    req.add_header("Accept", "application/vnd.github+json")
+    if token:
+        req.add_header("Authorization", f"Bearer {token}")
+        req.add_header("Accept", "application/vnd.github+json")
+    else:
+        req.add_header("Accept", "application/json")
     req.add_header("Content-Type", "application/json")
     req.add_header("User-Agent", "ai-terraform-pr-reviewer")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         raw = r.read().decode("utf-8", errors="replace")
         status = getattr(r, "status", "?")
@@ -298,7 +330,8 @@ def parse_model_json(text: str) -> dict:
     return data
 
 
-def ask_model(model: str, token: str, user_prompt: str, attempts: int = 2) -> dict:
+def ask_model(cfg: AIConfig, user_prompt: str, attempts: int = 2) -> dict:
+    url, auth = cfg.request_target()
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_prompt},
@@ -306,12 +339,11 @@ def ask_model(model: str, token: str, user_prompt: str, attempts: int = 2) -> di
     last_err: Exception | None = None
     for attempt in range(1, attempts + 1):
         body = {
-            "model": model,
-            "temperature": 0.2,
+            "model": cfg.model,
             "response_format": {"type": "json_object"},
             "messages": messages,
         }
-        resp = _http("POST", MODELS_ENDPOINT, token, body, timeout=120)
+        resp = _http("POST", url, None, body, timeout=120, headers=auth)
         content = resp["choices"][0]["message"]["content"] or ""
         try:
             return parse_model_json(content)
@@ -373,7 +405,8 @@ def render_raw_findings(res: ScanResults) -> str:
     return "\n".join(lines)
 
 
-def render_comment(ai: dict | None, res: ScanResults, model: str, error: str = "") -> str:
+def render_comment(ai: dict | None, res: ScanResults, model: str, error: str = "",
+                   provider: str = "azure") -> str:
     parts = [COMMENT_MARKER, "## AI Terraform Review", ""]
     if ai:
         parts.append(f"**Risk level: {BADGE[ai['risk_level']]}**")
@@ -408,14 +441,15 @@ def render_comment(ai: dict | None, res: ScanResults, model: str, error: str = "
             parts += [f"- {g}" for g in good[:3]]
             parts.append("")
     else:
-        parts.append("AI summary unavailable" + (f": {error}" if error else "") + ". Raw scanner results below.")
+        parts.append("AI summary unavailable" + (f": {error}" if error else "") + ". Scanner results below.")
         parts.append("")
 
     parts += ["### Checks", render_scan_table(res), ""]
     raw = render_raw_findings(res)
     if raw:
         parts += [raw, ""]
-    parts.append(f"<sub>Generated by ai-terraform-pr-reviewer using `{model}` via GitHub Models. "
+    via = "Azure OpenAI" if provider == "azure" else "an OpenAI-compatible API"
+    parts.append(f"<sub>Generated by ai-terraform-pr-reviewer using `{model}` via {via}. "
                  "AI output can be wrong, so treat it as a second pair of eyes, not an approval.</sub>")
     return "\n".join(parts)
 
@@ -454,7 +488,11 @@ def main(argv=None) -> int:
     p.add_argument("--validate-json")
     p.add_argument("--fmt-output")
     p.add_argument("--plan-json")
-    p.add_argument("--model", default=os.environ.get("AI_MODEL", "openai/gpt-4o-mini"))
+    p.add_argument("--provider", default=os.environ.get("AI_PROVIDER") or "azure", choices=["azure", "openai"])
+    p.add_argument("--endpoint", default=os.environ.get("AI_ENDPOINT", ""),
+                   help="Azure OpenAI resource endpoint, or base URL of an OpenAI-compatible API")
+    p.add_argument("--model", default=os.environ.get("AI_MODEL") or DEFAULT_MODEL,
+                   help="model name (for Azure: the deployment name)")
     p.add_argument("--fail-on", default="none", choices=RISK_ORDER,
                    help="exit 1 if AI risk level is at or above this (none = never fail)")
     p.add_argument("--dry-run", action="store_true", help="print the comment instead of posting")
@@ -464,14 +502,15 @@ def main(argv=None) -> int:
     res = collect(args)
     diff = Path(args.diff).read_text() if args.diff and Path(args.diff).is_file() else ""
     token = os.environ.get("GITHUB_TOKEN", "")
+    cfg = AIConfig(args.provider, args.endpoint, os.environ.get("AI_API_KEY", ""), args.model)
 
     ai, err = None, ""
     if not args.no_ai:
-        if not token:
-            err = "GITHUB_TOKEN not set"
+        if cfg.missing():
+            err = f"AI not configured ({cfg.missing()})"
         else:
             try:
-                ai = ask_model(args.model, token, build_user_prompt(diff, res))
+                ai = ask_model(cfg, build_user_prompt(diff, res))
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", errors="replace")[:300] if e.fp else ""
                 err = f"model call failed (HTTP {e.code})"
@@ -481,7 +520,7 @@ def main(argv=None) -> int:
     if err:
         print(f"::warning::{err}", file=sys.stderr)
 
-    body = render_comment(ai, res, args.model, err)
+    body = render_comment(ai, res, args.model, err, args.provider)
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
