@@ -189,6 +189,9 @@ def test_ask_model_request_shape(monkeypatch):
     captured = {}
 
     class Resp(io.BytesIO):
+        status = 200
+        headers = {"Content-Type": "application/json"}
+
         def __enter__(self):
             return self
 
@@ -232,3 +235,39 @@ def test_ask_model_retries_on_bad_json(monkeypatch):
     assert len(sent) == 2
     assert sent[1]["messages"][-1]["role"] == "user"
     assert sent[0]["response_format"] == {"type": "json_object"}
+
+
+def test_http_handles_sse_stream(monkeypatch):
+    class Resp(io.BytesIO):
+        status = 200
+        headers = {"Content-Type": "text/event-stream"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    sse = (
+        'data: {"choices":[{"delta":{"content":"{\\"risk_level\\":"}}]}\n\n'
+        'data: {"choices":[{"delta":{"content":" \\"high\\"}"}}]}\n\n'
+        "data: [DONE]\n"
+    )
+    monkeypatch.setattr(review.urllib.request, "urlopen", lambda req, timeout: Resp(sse.encode()))
+    assert review.ask_model("m", "t", "p")["risk_level"] == "high"
+
+
+def test_http_non_json_raises_clear_error(monkeypatch):
+    class Resp(io.BytesIO):
+        status = 200
+        headers = {"Content-Type": "text/html"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr(review.urllib.request, "urlopen", lambda req, timeout: Resp(b"<html>nope</html>"))
+    with pytest.raises(RuntimeError, match="non-JSON response"):
+        review._http("GET", "https://x", "t")
