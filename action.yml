@@ -1,5 +1,5 @@
 name: AI Terraform PR Reviewer
-description: Runs terraform validate/fmt, tflint and checkov on a PR, then uses an LLM (GitHub Models) to post a plain-English risk review.
+description: Runs terraform validate/fmt, tflint and checkov on a PR, then uses an LLM (Azure OpenAI or any OpenAI-compatible API) to post a plain-English risk review.
 author: Emin Mustafazade
 branding:
   icon: shield
@@ -9,11 +9,20 @@ inputs:
   working-directory:
     description: Folder that contains the Terraform root module to review.
     default: "."
+  ai-provider:
+    description: "azure (Azure OpenAI / AI Foundry) or openai (any OpenAI-compatible API)."
+    default: "azure"
+  ai-endpoint:
+    description: Azure OpenAI endpoint (https://<name>.openai.azure.com/), or base URL for an OpenAI-compatible API.
+    default: ""
+  ai-api-key:
+    description: API key for the model provider. Pass it from a secret. If empty, the AI step is skipped and only scanner results are posted.
+    default: ""
   model:
-    description: GitHub Models model id.
-    default: "openai/gpt-4o-mini"
+    description: Model name. For Azure, this is your deployment name.
+    default: "gpt-5-mini"
   github-token:
-    description: Token used for GitHub Models and for posting the comment. Needs pull-requests:write and models:read.
+    description: Token used for posting the PR comment. Needs pull-requests:write.
     default: ${{ github.token }}
   plan-json:
     description: Optional path to `terraform show -json` output, if your workflow already runs a plan.
@@ -89,6 +98,10 @@ runs:
       shell: bash
       env:
         GITHUB_TOKEN: ${{ inputs.github-token }}
+        AI_PROVIDER: ${{ inputs.ai-provider }}
+        AI_ENDPOINT: ${{ inputs.ai-endpoint }}
+        AI_API_KEY: ${{ inputs.ai-api-key }}
+        AI_MODEL: ${{ inputs.model }}
         OUT: ${{ runner.temp }}/tfreview
         PLAN_JSON: ${{ inputs.plan-json }}
       run: |
@@ -99,5 +112,4 @@ runs:
           --tflint-json "$OUT/tflint.json" \
           --checkov-json "$OUT/checkov.json" \
           ${PLAN_JSON:+--plan-json "$PLAN_JSON"} \
-          --model "${{ inputs.model }}" \
           --fail-on "${{ inputs.fail-on }}"
