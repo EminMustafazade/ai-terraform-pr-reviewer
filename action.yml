@@ -1,0 +1,103 @@
+name: AI Terraform PR Reviewer
+description: Runs terraform validate/fmt, tflint and checkov on a PR, then uses an LLM (GitHub Models) to post a plain-English risk review.
+author: Emin Mustafazade
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  working-directory:
+    description: Folder that contains the Terraform root module to review.
+    default: "."
+  model:
+    description: GitHub Models model id.
+    default: "openai/gpt-4o-mini"
+  github-token:
+    description: Token used for GitHub Models and for posting the comment. Needs pull-requests:write and models:read.
+    default: ${{ github.token }}
+  plan-json:
+    description: Optional path to `terraform show -json` output, if your workflow already runs a plan.
+    default: ""
+  fail-on:
+    description: Fail the job when the AI risk level is at or above this (none, low, medium, high, critical). Default never fails.
+    default: "none"
+  terraform-version:
+    description: Terraform version to install.
+    default: "1.9.8"
+
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: ${{ inputs.terraform-version }}
+        terraform_wrapper: false
+
+    - uses: terraform-linters/setup-tflint@v4
+
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install checkov
+      shell: bash
+      run: pip install --quiet checkov
+
+    - name: Collect PR diff
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        OUT: ${{ runner.temp }}/tfreview
+      run: |
+        mkdir -p "$OUT"
+        if [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+          git diff "$BASE_SHA" "$HEAD_SHA" -- '*.tf' '*.tfvars' > "$OUT/pr.diff" || true
+        else
+          : > "$OUT/pr.diff"
+        fi
+        echo "Diff lines: $(wc -l < "$OUT/pr.diff")"
+
+    - name: terraform fmt / init / validate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        OUT: ${{ runner.temp }}/tfreview
+      run: |
+        terraform fmt -check -recursive -list=true > "$OUT/fmt.txt" || true
+        terraform init -backend=false -input=false -no-color > /dev/null
+        terraform validate -json -no-color > "$OUT/validate.json" || true
+
+    - name: tflint
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        OUT: ${{ runner.temp }}/tfreview
+      run: |
+        tflint --init > /dev/null || true
+        tflint --recursive --format json > "$OUT/tflint.json" || true
+
+    - name: checkov
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        OUT: ${{ runner.temp }}/tfreview
+      run: |
+        checkov -d . --framework terraform secrets -o json --quiet --compact > "$OUT/checkov.json" || true
+
+    - name: AI review
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        OUT: ${{ runner.temp }}/tfreview
+        PLAN_JSON: ${{ inputs.plan-json }}
+      run: |
+        python "${{ github.action_path }}/reviewer/review.py" \
+          --diff "$OUT/pr.diff" \
+          --fmt-output "$OUT/fmt.txt" \
+          --validate-json "$OUT/validate.json" \
+          --tflint-json "$OUT/tflint.json" \
+          --checkov-json "$OUT/checkov.json" \
+          ${PLAN_JSON:+--plan-json "$PLAN_JSON"} \
+          --model "${{ inputs.model }}" \
+          --fail-on "${{ inputs.fail-on }}"

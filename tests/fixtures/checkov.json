@@ -1,0 +1,775 @@
+{
+    "check_type": "terraform",
+    "results": {
+        "failed_checks": [
+            {
+                "check_id": "CKV_AZURE_9",
+                "bc_check_id": "BC_AZR_NETWORKING_2",
+                "check_name": "Ensure that RDP access is restricted from the internet",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "security_rule/[1]/access",
+                        "security_rule/[1]/direction",
+                        "security_rule/[1]/protocol",
+                        "security_rule/[1]/destination_port_range",
+                        "security_rule/[1]/destination_port_ranges",
+                        "security_rule/[1]/source_address_prefix",
+                        "security_rule/[1]/source_address_prefixes"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "repo_file_path": "/main.tf",
+                "file_line_range": [
+                    36,
+                    65
+                ],
+                "resource": "azurerm_network_security_group.app",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.azure.NSGRuleRDPAccessRestricted",
+                "fixed_definition": null,
+                "entity_tags": {
+                    "env": "demo",
+                    "project": "ai-terraform-pr-reviewer"
+                },
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-networking-policies/bc-azr-networking-2",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "breadcrumbs": {
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "tags": [
+                        {
+                            "type": "variable",
+                            "name": "tags",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_AZURE_59",
+                "bc_check_id": "BC_AZR_NETWORKING_18",
+                "check_name": "Ensure that Storage accounts disallow public access",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "public_network_access_enabled"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "repo_file_path": "/main.tf",
+                "file_line_range": [
+                    72,
+                    94
+                ],
+                "resource": "azurerm_storage_account.logs",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.azure.StorageAccountDisablePublicAccess",
+                "fixed_definition": null,
+                "entity_tags": {
+                    "env": "demo",
+                    "project": "ai-terraform-pr-reviewer"
+                },
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-networking-policies/ensure-that-storage-accounts-disallow-public-access",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "breadcrumbs": {
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "tags": [
+                        {
+                            "type": "variable",
+                            "name": "tags",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_AZURE_190",
+                "bc_check_id": "BC_AZR_NETWORKING_72",
+                "check_name": "Ensure that Storage blobs restrict public access",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "allow_nested_items_to_be_public"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "repo_file_path": "/main.tf",
+                "file_line_range": [
+                    72,
+                    94
+                ],
+                "resource": "azurerm_storage_account.logs",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.azure.StorageBlobRestrictPublicAccess",
+                "fixed_definition": null,
+                "entity_tags": {
+                    "env": "demo",
+                    "project": "ai-terraform-pr-reviewer"
+                },
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-networking-policies/azr-networking-190",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "breadcrumbs": {
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "tags": [
+                        {
+                            "type": "variable",
+                            "name": "tags",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_AZURE_44",
+                "bc_check_id": "BC_AZR_STORAGE_2",
+                "check_name": "Ensure Storage Account is using the latest version of TLS encryption",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "min_tls_version"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "repo_file_path": "/main.tf",
+                "file_line_range": [
+                    72,
+                    94
+                ],
+                "resource": "azurerm_storage_account.logs",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.azure.StorageAccountMinimumTlsVersion",
+                "fixed_definition": null,
+                "entity_tags": {
+                    "env": "demo",
+                    "project": "ai-terraform-pr-reviewer"
+                },
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-storage-policies/bc-azr-storage-2",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "breadcrumbs": {
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "tags": [
+                        {
+                            "type": "variable",
+                            "name": "tags",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_AZURE_151",
+                "bc_check_id": "BC_AZR_GENERAL_89",
+                "check_name": "Ensure Windows VM enables encryption",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "encryption_at_host_enabled"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/vm.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                "repo_file_path": "/vm.tf",
+                "file_line_range": [
+                    23,
+                    43
+                ],
+                "resource": "azurerm_windows_virtual_machine.jump",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.azure.WinVMEncryptionAtHost",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-iam-policies/ensure-azure-windows-vm-enables-encryption",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                "breadcrumbs": {
+                    "admin_password": [
+                        {
+                            "type": "variable",
+                            "name": "vm_admin_password",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_AZURE_50",
+                "bc_check_id": "BC_AZR_GENERAL_14",
+                "check_name": "Ensure Virtual Machine Extensions are not Installed",
+                "check_result": {
+                    "result": "FAILED",
+                    "evaluated_keys": [
+                        "allow_extension_operations"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/vm.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                "repo_file_path": "/vm.tf",
+                "file_line_range": [
+                    23,
+                    43
+                ],
+                "resource": "azurerm_windows_virtual_machine.jump",
+                "evaluations": null,
+                "check_class": "checkov.terraform.checks.resource.azure.AzureInstanceExtensions",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-general-policies/bc-azr-general-14",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                "breadcrumbs": {
+                    "admin_password": [
+                        {
+                            "type": "variable",
+                            "name": "vm_admin_password",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV2_AZURE_47",
+                "bc_check_id": "BC_AZR_IAM_22",
+                "check_name": "Ensure storage account is configured without blob anonymous access",
+                "check_result": {
+                    "result": "FAILED",
+                    "entity": {
+                        "azurerm_storage_account": {
+                            "logs": {
+                                "__end_line__": 94,
+                                "__start_line__": 72,
+                                "account_replication_type": [
+                                    "LRS"
+                                ],
+                                "account_tier": [
+                                    "Standard"
+                                ],
+                                "allow_nested_items_to_be_public": [
+                                    true
+                                ],
+                                "blob_properties": [
+                                    {
+                                        "delete_retention_policy": [
+                                            {
+                                                "days": [
+                                                    7
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "https_traffic_only_enabled": [
+                                    true
+                                ],
+                                "location": [
+                                    "canadacentral"
+                                ],
+                                "min_tls_version": [
+                                    "TLS1_0"
+                                ],
+                                "name": [
+                                    "sttfreviewlogs"
+                                ],
+                                "public_network_access_enabled": [
+                                    true
+                                ],
+                                "resource_group_name": [
+                                    "rg-tfreview-demo"
+                                ],
+                                "shared_access_key_enabled": [
+                                    false
+                                ],
+                                "tags": [
+                                    {
+                                        "env": "demo",
+                                        "project": "ai-terraform-pr-reviewer"
+                                    }
+                                ],
+                                "__address__": "azurerm_storage_account.logs",
+                                "__provider_address__": "azurerm.default"
+                            }
+                        }
+                    },
+                    "evaluated_keys": [
+                        "allow_nested_items_to_be_public"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/main.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "repo_file_path": "/main.tf",
+                "file_line_range": [
+                    72,
+                    94
+                ],
+                "resource": "azurerm_storage_account.logs",
+                "evaluations": null,
+                "check_class": "checkov.common.graph.checks_infra.base_check",
+                "fixed_definition": null,
+                "entity_tags": {
+                    "env": "demo",
+                    "project": "ai-terraform-pr-reviewer"
+                },
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-iam-policies/bc-azure-2-47",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                "breadcrumbs": {
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "tags": [
+                        {
+                            "type": "variable",
+                            "name": "tags",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            },
+            {
+                "check_id": "CKV_AZURE_119",
+                "bc_check_id": "BC_AZR_NETWORKING_36",
+                "check_name": "Ensure that Network Interfaces don't use public IPs",
+                "check_result": {
+                    "result": "FAILED",
+                    "entity": {
+                        "azurerm_network_interface": {
+                            "jump": {
+                                "__end_line__": 21,
+                                "__start_line__": 10,
+                                "ip_configuration": [
+                                    {
+                                        "name": [
+                                            "ipconfig1"
+                                        ],
+                                        "private_ip_address_allocation": [
+                                            "Dynamic"
+                                        ],
+                                        "public_ip_address_id": [
+                                            "azurerm_public_ip.jump.id"
+                                        ],
+                                        "subnet_id": [
+                                            "azurerm_subnet.app.id"
+                                        ]
+                                    }
+                                ],
+                                "location": [
+                                    "canadacentral"
+                                ],
+                                "name": [
+                                    "nic-tfreview-jump"
+                                ],
+                                "resource_group_name": [
+                                    "rg-tfreview-demo"
+                                ],
+                                "__address__": "azurerm_network_interface.jump"
+                            }
+                        }
+                    },
+                    "evaluated_keys": [
+                        "resource_type"
+                    ]
+                },
+                "code_block": null,
+                "file_path": "/vm.tf",
+                "file_abs_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                "repo_file_path": "/vm.tf",
+                "file_line_range": [
+                    10,
+                    21
+                ],
+                "resource": "azurerm_network_interface.jump",
+                "evaluations": null,
+                "check_class": "checkov.common.graph.checks_infra.base_check",
+                "fixed_definition": null,
+                "entity_tags": null,
+                "caller_file_path": null,
+                "caller_file_line_range": null,
+                "resource_address": null,
+                "severity": null,
+                "bc_category": null,
+                "benchmarks": null,
+                "description": null,
+                "short_description": null,
+                "vulnerability_details": null,
+                "connected_node": null,
+                "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/azure-policies/azure-networking-policies/ensure-that-network-interfaces-dont-use-public-ips",
+                "details": [],
+                "check_len": null,
+                "definition_context_file_path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/vm.tf",
+                "breadcrumbs": {
+                    "name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "location": [
+                        {
+                            "type": "variable",
+                            "name": "location",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ],
+                    "resource_group_name": [
+                        {
+                            "type": "variable",
+                            "name": "prefix",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/variables.tf",
+                            "module_connection": false
+                        },
+                        {
+                            "type": "resource",
+                            "name": "azurerm_resource_group.demo",
+                            "path": "/home/runner/work/ai-terraform-pr-reviewer/ai-terraform-pr-reviewer/infra/main.tf",
+                            "module_connection": false
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "summary": {
+        "passed": 36,
+        "failed": 8,
+        "skipped": 4,
+        "parsing_errors": 0,
+        "resource_count": 9,
+        "checkov_version": "3.4.14"
+    }
+}
